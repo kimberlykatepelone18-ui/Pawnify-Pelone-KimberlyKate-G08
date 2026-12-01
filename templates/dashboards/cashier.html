@@ -9,17 +9,17 @@
 <div class="task-grid">
   <div class="task">
     <h3>Loan releases</h3>
-    <p>Release approved loans to customers.</p>
-    <span class="soon">Coming soon</span>
+    <p>Find appraised items and release a loan.</p>
+    <a href="{% url 'item_list' %}?status=appraised">Items ready for a loan</a>
+  </div>
+  <div class="task">
+    <h3>Active loans</h3>
+    <p>Review released loans and their due dates.</p>
+    <a href="{% url 'loan_list' %}">View loans</a>
   </div>
   <div class="task">
     <h3>Payments</h3>
     <p>Record customer payments.</p>
-    <span class="soon">Coming soon</span>
-  </div>
-  <div class="task">
-    <h3>Transaction status</h3>
-    <p>Update the status of a transaction.</p>
     <span class="soon">Coming soon</span>
   </div>
 </div>

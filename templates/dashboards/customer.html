@@ -10,13 +10,13 @@
 <div class="task-grid">
   <div class="task">
     <h3>My pawned items</h3>
-    <p>See the items you have pawned.</p>
-    <span class="soon">Coming soon</span>
+    <p>See the items you have pawned and their value.</p>
+    <a href="{% url 'item_list' %}">View my items</a>
   </div>
   <div class="task">
     <h3>My loans</h3>
-    <p>Check your loan balance and due dates.</p>
-    <span class="soon">Coming soon</span>
+    <p>Check your loan amounts and due dates.</p>
+    <a href="{% url 'loan_list' %}">View my loans</a>
   </div>
   <div class="task">
     <h3>Payment history</h3>
