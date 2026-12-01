@@ -8,19 +8,14 @@
 </div>
 <div class="task-grid">
   <div class="task">
-    <h3>Item appraisals</h3>
-    <p>Evaluate pawned items.</p>
-    <span class="soon">Coming soon</span>
+    <h3>Appraise an item</h3>
+    <p>Record a customer's item and set its estimated value.</p>
+    <a class="btn-sage" href="{% url 'item_create' %}">Start an appraisal</a>
   </div>
   <div class="task">
-    <h3>Item descriptions</h3>
-    <p>Record each item's condition and details.</p>
-    <span class="soon">Coming soon</span>
-  </div>
-  <div class="task">
-    <h3>Estimated values</h3>
-    <p>Set the appraisal value for an item.</p>
-    <span class="soon">Coming soon</span>
+    <h3>My appraisals</h3>
+    <p>Review and update the items you have appraised.</p>
+    <a class="btn-sage" href="{% url 'item_list' %}">View appraisals</a>
   </div>
 </div>
 {% endblock %}

@@ -15,7 +15,7 @@ body {
   min-height: 100vh;
   background-color: #c4cb9c;
   background-image:
-    /* olive glow, top-left */
+    
     radial-gradient(ellipse 60% 70% at 0% 25%, #86a047 0%, rgba(134, 160, 71, 0) 100%),
     /* dark green band, right side */
     radial-gradient(ellipse 55% 130% at 105% 45%, #4a6620 0%, #4f6b24 45%, rgba(79, 107, 36, 0) 100%);
@@ -152,11 +152,9 @@ a:hover { color: var(--ink); }
 }
 .auth-aside {
   background:
-    /* olive patch, top-left */
     radial-gradient(ellipse 55% 55% at 10% 0%, rgba(98, 128, 48, 0.85), rgba(98, 128, 48, 0) 100%),
     /* soft glow, center */
     radial-gradient(ellipse 60% 60% at 50% 58%, #c9d9a0 0%, rgba(201, 217, 160, 0) 100%),
-    /* darker olive base */
     #8da84a;
   color: var(--ink);
   padding: 2.75rem 2.25rem;
@@ -286,3 +284,69 @@ body:has(.auth-shell) .auth-shell {
 .task p { color: var(--sage-700); font-size: 0.92rem; margin: 0 0 0.8rem; }
 .task .soon { font-size: 0.82rem; color: var(--brass); font-weight: 600; }
 .task a { font-size: 0.9rem; font-weight: 600; }
+
+/* ---------- Data pages ---------- */
+.page-head { 
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0;
+ }
+
+
+ .page-head h1 
+{ font-size: 1.9rem; margin: 0 0 0.4rem; 
+}
+
+.panel { 
+  background: var(--paper); border-radius: 14px; padding: 1.5rem; 
+}
+
+.panel.narrow {
+   max-width: 640px; margin: 0 auto; 
+  }
+
+  .table-wrap { 
+  background: var(--paper); border-radius: 14px; overflow-x: auto;
+ }
+
+ .data-table { 
+  width: 100%; border-collapse: collapse;
+ }
+
+ .data-table th {
+   text-align: left; font-size: 0.85rem; color: var(--sage-700); font-weight: 600; padding: 0.85rem 1rem; border-bottom: 2px solid var(--sage-100); white-space: nowrap; 
+  }
+
+  .data-table td { 
+  padding: 0.85rem 1rem; border-bottom: 1px solid var(--sage-100); 
+}
+
+.data-table tr:last-child td { 
+  border-bottom: 0; 
+}
+
+.empty {
+   text-align: center; color: var(--sage-700); padding: 2.5rem 1rem; 
+  }
+
+  .badge-status {
+   padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--sage-100); color: var(--sage-700); display: inline-block;
+   }
+
+   .badge-status.pawned, .badge-status.active {
+   background: #EADFC4; color: #6B5524; 
+  }
+
+  .badge-status.redeemed, .badge-status.paid {
+   background: var(--sage-300); color: var(--ink); }
+
+   .badge-status.overdue { 
+  background: #F0D5D1; color: var(--danger); }
+
+  .btn-small { 
+  padding: 0.3rem 0.75rem; font-size: 0.85rem; }
+
+  .btn-danger-outline { 
+  background: transparent; color: var(--danger); border-color: #D9B3AE; }
+
+  .btn-danger-outline:hover { 
+  background: #F0D5D1; color: var(--danger); 
+}
