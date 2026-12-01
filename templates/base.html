@@ -28,13 +28,16 @@
 
       {% if user.role == 'admin' %}
       <li><a href="{% url 'item_list' %}">Items</a></li>
+      <li><a href="{% url 'loan_list' %}">Loans</a></li>
       <li><a href="/admin/">Manage Employees</a></li>
       {% elif user.role == 'appraiser' %}
       <li><a href="{% url 'item_list' %}">Appraisals</a></li>
       {% elif user.role == 'cashier' %}
       <li><a href="{% url 'item_list' %}">Items</a></li>
+      <li><a href="{% url 'loan_list' %}">Loans</a></li>
       {% elif user.role == 'customer' %}
       <li><a href="{% url 'item_list' %}">My Pawned Items</a></li>
+      <li><a href="{% url 'loan_list' %}">My Loans</a></li>
       {% endif %}
 
       <li><a href="{% url 'profile' %}">Profile</a></li>
