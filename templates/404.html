@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="panel narrow mt-5 text-center">
+  <p class="display-3 mb-0" style="font-family: 'Fraunces', Georgia, serif;">404</p>
+  <h1 class="h3">We couldn't find that page</h1>
+  <p>The page or record doesn't exist, or you don't have access to it.</p>
+  <a href="{% url 'home' %}" class="btn-sage">Back to my dashboard</a>
+</div>
+{% endblock %}
