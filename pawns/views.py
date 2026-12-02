@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -11,6 +12,9 @@ from .forms import LoanForm, PawnedItemForm
 from .models import Loan, PawnedItem, max_loan_for
 
 Role = User.Role
+
+def paginate(request, queryset, per_page=10):
+    return Paginator(queryset, per_page).get_page(request.GET.get('page'))
 
 
 
@@ -39,13 +43,13 @@ def item_list(request):
         items = items.filter(status=status)
     else:
         status = ''
+    page_obj = paginate(request, items)
     return render(request, 'pawns/item_list.html', {
-        'items': items,
+        'items': page_obj,
+        'page_obj': page_obj,
         'status_choices': PawnedItem.Status.choices,
         'current_status': status,
     })
-
-
 @role_required(Role.APPRAISER, Role.ADMIN)
 def item_create(request):
     form = PawnedItemForm(request.POST or None)
@@ -117,7 +121,11 @@ def visible_loans(user):
 
 @role_required(Role.CASHIER, Role.ADMIN, Role.CUSTOMER)
 def loan_list(request):
-    return render(request, 'pawns/loan_list.html', {'loans': visible_loans(request.user)})
+    page_obj = paginate(request, visible_loans(request.user))
+    return render(request, 'pawns/loan_list.html', {
+        'loans': page_obj,
+        'page_obj': page_obj,
+    })
 
 
 @role_required(Role.CASHIER, Role.ADMIN)
