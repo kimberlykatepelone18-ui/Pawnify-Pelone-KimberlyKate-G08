@@ -54,4 +54,8 @@ class LoanForm(BootstrapFormMixin, forms.ModelForm):
         loan_date = self.cleaned_data['loan_date']
         if loan_date > timezone.localdate():
             raise forms.ValidationError('The loan date cannot be in the future.')
+        appraised_on = timezone.localtime(self.item.created_at).date()
+        if loan_date < appraised_on:
+            raise forms.ValidationError(
+                'The loan date cannot be earlier than the date the item was appraised.')
         return loan_date

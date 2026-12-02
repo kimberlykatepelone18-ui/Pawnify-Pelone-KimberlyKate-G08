@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
@@ -103,7 +104,11 @@ def item_delete(request, pk):
         return redirect('item_detail', pk=pk)
     if request.method == 'POST':
         name = item.name
-        item.delete()
+        try:
+            item.delete()
+        except ProtectedError:
+            messages.error(request, 'This item has a loan and cannot be deleted.')
+            return redirect('item_detail', pk=pk)
         messages.success(request, f'"{name}" was deleted.')
         return redirect('item_list')
     return render(request, 'pawns/confirm_delete.html', {
@@ -139,11 +144,15 @@ def loan_create(request, item_pk):
         if form.is_valid():
             with transaction.atomic():
                 loan = form.save(commit=False)
-                loan.item = item
+                locked = PawnedItem.objects.select_for_update().get(pk=item.pk)
+                if locked.status != PawnedItem.Status.APPRAISED:
+                    messages.error(request, 'A loan has already been released for this item.')
+                    return redirect('item_detail', pk=item.pk)
+                loan.item = locked
                 loan.released_by = request.user
                 loan.save()
-                item.status = PawnedItem.Status.PAWNED
-                item.save(update_fields=['status', 'updated_at'])
+                locked.status = PawnedItem.Status.PAWNED
+                locked.save(update_fields=['status', 'updated_at'])
             messages.success(request, f'Loan #{loan.pk} released for "{item.name}".')
             return redirect('loan_detail', pk=loan.pk)
         messages.error(request, 'Please correct the errors below.')
