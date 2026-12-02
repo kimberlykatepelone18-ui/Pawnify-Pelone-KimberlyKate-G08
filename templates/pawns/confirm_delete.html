@@ -4,7 +4,7 @@
 <div class="panel narrow mt-4">
   <h1 class="h3">{{ heading }}</h1>
   <p>{{ message }}</p>
-  <form method="post">{% csrf_token %}
+  <form method="post" onsubmit="this.querySelector('button').disabled = true;">{% csrf_token %}
     <div class="profile-actions">
       <button class="btn-sage btn-danger-outline">{{ confirm_label }}</button>
       <a href="{{ cancel_url }}" class="btn-sage btn-outline-sage">Keep it</a>

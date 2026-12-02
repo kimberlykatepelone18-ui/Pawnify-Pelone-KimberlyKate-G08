@@ -1,8 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_http_methods
 
 from accounts.decorators import role_required
 from accounts.models import User
@@ -10,6 +13,10 @@ from .forms import LoanForm, PawnedItemForm
 from .models import Loan, PawnedItem, max_loan_for
 
 Role = User.Role
+
+def paginate(request, queryset, per_page=10):
+    return Paginator(queryset, per_page).get_page(request.GET.get('page'))
+
 
 
 def visible_items(user):
@@ -37,13 +44,13 @@ def item_list(request):
         items = items.filter(status=status)
     else:
         status = ''
+    page_obj = paginate(request, items)
     return render(request, 'pawns/item_list.html', {
-        'items': items,
+        'items': page_obj,
+        'page_obj': page_obj,
         'status_choices': PawnedItem.Status.choices,
         'current_status': status,
     })
-
-
 @role_required(Role.APPRAISER, Role.ADMIN)
 def item_create(request):
     form = PawnedItemForm(request.POST or None)
@@ -97,7 +104,11 @@ def item_delete(request, pk):
         return redirect('item_detail', pk=pk)
     if request.method == 'POST':
         name = item.name
-        item.delete()
+        try:
+            item.delete()
+        except ProtectedError:
+            messages.error(request, 'This item has a loan and cannot be deleted.')
+            return redirect('item_detail', pk=pk)
         messages.success(request, f'"{name}" was deleted.')
         return redirect('item_list')
     return render(request, 'pawns/confirm_delete.html', {
@@ -115,7 +126,11 @@ def visible_loans(user):
 
 @role_required(Role.CASHIER, Role.ADMIN, Role.CUSTOMER)
 def loan_list(request):
-    return render(request, 'pawns/loan_list.html', {'loans': visible_loans(request.user)})
+    page_obj = paginate(request, visible_loans(request.user))
+    return render(request, 'pawns/loan_list.html', {
+        'loans': page_obj,
+        'page_obj': page_obj,
+    })
 
 
 @role_required(Role.CASHIER, Role.ADMIN)
@@ -129,11 +144,15 @@ def loan_create(request, item_pk):
         if form.is_valid():
             with transaction.atomic():
                 loan = form.save(commit=False)
-                loan.item = item
+                locked = PawnedItem.objects.select_for_update().get(pk=item.pk)
+                if locked.status != PawnedItem.Status.APPRAISED:
+                    messages.error(request, 'A loan has already been released for this item.')
+                    return redirect('item_detail', pk=item.pk)
+                loan.item = locked
                 loan.released_by = request.user
                 loan.save()
-                item.status = PawnedItem.Status.PAWNED
-                item.save(update_fields=['status', 'updated_at'])
+                locked.status = PawnedItem.Status.PAWNED
+                locked.save(update_fields=['status', 'updated_at'])
             messages.success(request, f'Loan #{loan.pk} released for "{item.name}".')
             return redirect('loan_detail', pk=loan.pk)
         messages.error(request, 'Please correct the errors below.')
@@ -146,9 +165,11 @@ def loan_create(request, item_pk):
 @role_required(Role.CASHIER, Role.ADMIN, Role.CUSTOMER)
 def loan_detail(request, pk):
     loan = get_object_or_404(visible_loans(request.user), pk=pk)
-    can_manage = (request.user.role in (Role.CASHIER, Role.ADMIN)
-                  and loan.status == Loan.Status.ACTIVE)
-    return render(request, 'pawns/loan_detail.html', {'loan': loan, 'can_manage': can_manage})
+    active = loan.status == Loan.Status.ACTIVE
+    return render(request, 'pawns/loan_detail.html', {
+        'loan': loan,
+        'can_manage': request.user.role in (Role.CASHIER, Role.ADMIN) and active,
+        'can_cancel': request.user.role == Role.ADMIN and active})
 
 
 @role_required(Role.CASHIER, Role.ADMIN)
@@ -170,7 +191,8 @@ def loan_update(request, pk):
         'cancel_url': reverse('loan_detail', args=[pk])})
 
 
-@role_required(Role.CASHIER, Role.ADMIN)
+@role_required(Role.ADMIN)
+@require_http_methods(['GET', 'POST'])
 def loan_delete(request, pk):
     loan = get_object_or_404(Loan, pk=pk)
     if loan.status != Loan.Status.ACTIVE:

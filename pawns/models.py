@@ -43,6 +43,12 @@ class PawnedItem(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [models.Index(fields=['status'])]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(estimated_value__gt=0),
+                name='item_estimated_value_positive'),
+        ]
 
     def __str__(self):
         return f'{self.name} ({self.customer})'
@@ -73,8 +79,23 @@ class Loan(models.Model):
     term_months = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1)])
     loan_date = models.DateField(default=timezone.localdate)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.ACTIVE)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(principal__gt=0),
+                name='loan_principal_positive'),
+            models.CheckConstraint(
+                condition=models.Q(interest_rate__gte=0, interest_rate__lte=10),
+                name='loan_interest_rate_range'),
+            models.CheckConstraint(
+                condition=models.Q(term_months__gte=1, term_months__lte=4),
+                name='loan_term_range'),
+        ]
 
     @property
     def interest_amount(self):

@@ -1,4 +1,5 @@
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.contrib.auth.forms import UserCreationForm
 from .models import User
 
@@ -47,3 +48,10 @@ class ProfileUpdateForm(BootstrapFormMixin, forms.ModelForm):
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError('This email is already used by another account.')
         return email
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get('profile_photo')
+        # Only check fresh uploads; an existing file may be missing on this machine.
+        if isinstance(photo, UploadedFile) and photo.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('Profile photo must be 2 MB or smaller.')
+        return photo
