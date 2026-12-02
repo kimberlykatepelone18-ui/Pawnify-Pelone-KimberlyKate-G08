@@ -11,7 +11,7 @@
     {% if max_loan %}<br>Maximum loan: ₱{{ max_loan|floatformat:2 }}{% endif %}
   </p>
   {% endif %}
-  <form method="post" novalidate>{% csrf_token %}
+  <form method="post" novalidate onsubmit="this.querySelector('button').disabled = true;">{% csrf_token %}
     {% for field in form %}
       <div class="field">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
