@@ -7,10 +7,12 @@
     {% if loan.is_overdue %}<span class="badge-status overdue">Overdue</span>
     {% else %}<span class="badge-status {{ loan.status }}">{{ loan.get_status_display }}</span>{% endif %}
   </div>
-  {% if can_manage %}
+    {% if can_manage %}
   <div class="d-flex gap-2 flex-wrap">
     <a href="{% url 'loan_update' loan.pk %}" class="btn-sage btn-outline-sage">Edit</a>
-    <a href="{% url 'loan_delete' loan.pk %}" class="btn-sage btn-danger-outline">Cancel loan</a>
+    {% if can_cancel %}
+      <a href="{% url 'loan_delete' loan.pk %}" class="btn-sage btn-danger-outline">Cancel loan</a>
+    {% endif %}
   </div>
   {% endif %}
 </div>

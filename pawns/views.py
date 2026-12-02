@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_http_methods
 
 from accounts.decorators import role_required
 from accounts.models import User
@@ -10,6 +11,7 @@ from .forms import LoanForm, PawnedItemForm
 from .models import Loan, PawnedItem, max_loan_for
 
 Role = User.Role
+
 
 
 def visible_items(user):
@@ -146,9 +148,11 @@ def loan_create(request, item_pk):
 @role_required(Role.CASHIER, Role.ADMIN, Role.CUSTOMER)
 def loan_detail(request, pk):
     loan = get_object_or_404(visible_loans(request.user), pk=pk)
-    can_manage = (request.user.role in (Role.CASHIER, Role.ADMIN)
-                  and loan.status == Loan.Status.ACTIVE)
-    return render(request, 'pawns/loan_detail.html', {'loan': loan, 'can_manage': can_manage})
+    active = loan.status == Loan.Status.ACTIVE
+    return render(request, 'pawns/loan_detail.html', {
+        'loan': loan,
+        'can_manage': request.user.role in (Role.CASHIER, Role.ADMIN) and active,
+        'can_cancel': request.user.role == Role.ADMIN and active})
 
 
 @role_required(Role.CASHIER, Role.ADMIN)
@@ -170,7 +174,8 @@ def loan_update(request, pk):
         'cancel_url': reverse('loan_detail', args=[pk])})
 
 
-@role_required(Role.CASHIER, Role.ADMIN)
+@role_required(Role.ADMIN)
+@require_http_methods(['GET', 'POST'])
 def loan_delete(request, pk):
     loan = get_object_or_404(Loan, pk=pk)
     if loan.status != Loan.Status.ACTIVE:
