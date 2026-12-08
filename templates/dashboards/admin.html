@@ -1,31 +1,127 @@
 {% extends 'base.html' %}
+{% load pawn_filters %}
 {% block title %}Admin Dashboard{% endblock %}
 {% block content %}
 <div class="dash-head">
-  <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
-  <span class="role-pill">Administrator</span>
-  <p>Here is what you can manage in Pawnify.</p>
+  <div class="dash-head-text">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
+      <span class="role-pill"><i class="bi bi-shield-check"></i> Administrator</span>
+    </div>
+    <p>Here is what you can manage in Pawnify.</p>
+  </div>
+  <div class="dash-head-meta">
+    <a href="{% url 'item_create' %}" class="btn-sage"><i class="bi bi-plus-lg"></i> Appraise item</a>
+    <a href="/admin/" class="btn-sage btn-outline-sage"><i class="bi bi-people"></i> Manage employees</a>
+  </div>
 </div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Items</div>
+      <div class="stat-value">{{ breakdown.total }}</div>
+      <div class="stat-sub">{{ breakdown.appraised }} ready for loan</div>
+    </div>
+    <div class="stat-icon"><i class="bi bi-gem"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Active Loans</div>
+      <div class="stat-value">{{ active_loans_count }}</div>
+      <div class="stat-sub">Currently outstanding</div>
+    </div>
+    <div class="stat-icon brass"><i class="bi bi-cash-coin"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Overdue Loans</div>
+      <div class="stat-value">{{ overdue_loans_count }}</div>
+      <div class="stat-sub">Past maturity date</div>
+    </div>
+    <div class="stat-icon danger"><i class="bi bi-exclamation-circle"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Payments Recorded</div>
+      <div class="stat-value">{{ payments_count }}</div>
+      <div class="stat-sub">{{ breakdown.redeemed }} items redeemed</div>
+    </div>
+    <div class="stat-icon success"><i class="bi bi-check2-circle"></i></div>
+  </div>
+</div>
+
+{% if breakdown.total %}
+<div class="breakdown-card">
+  <div class="breakdown-header">
+    <h2>Item Portfolio Status</h2>
+    <span class="small text-muted">{{ breakdown.total }} total item{{ breakdown.total|pluralize }}</span>
+  </div>
+  <div class="breakdown-bar" role="img" aria-label="Item status distribution">
+    {% if breakdown.appraised %}<div class="breakdown-seg appraised" style="width: {{ breakdown.appraised_pct }}%"></div>{% endif %}
+    {% if breakdown.pawned %}<div class="breakdown-seg pawned" style="width: {{ breakdown.pawned_pct }}%"></div>{% endif %}
+    {% if breakdown.redeemed %}<div class="breakdown-seg redeemed" style="width: {{ breakdown.redeemed_pct }}%"></div>{% endif %}
+  </div>
+  <div class="breakdown-legend">
+    <span class="legend-item"><span class="legend-dot appraised"></span> Appraised ({{ breakdown.appraised }})</span>
+    <span class="legend-item"><span class="legend-dot pawned"></span> Pawned ({{ breakdown.pawned }})</span>
+    <span class="legend-item"><span class="legend-dot redeemed"></span> Redeemed ({{ breakdown.redeemed }})</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="section-label">Management</div>
 <div class="task-grid">
   <div class="task">
+    <div class="task-icon"><i class="bi bi-people"></i></div>
     <h3>Employee accounts</h3>
     <p>Add and manage staff accounts.</p>
-    <a href="/admin/">Open admin site</a>
+    <a class="task-link" href="/admin/">Open admin site <i class="bi bi-arrow-right"></i></a>
   </div>
   <div class="task">
+    <div class="task-icon"><i class="bi bi-gem"></i></div>
     <h3>Pawned items</h3>
     <p>Review every appraisal in the shop.</p>
-    <a href="{% url 'item_list' %}">View items</a>
+    <a class="task-link" href="{% url 'item_list' %}">View items <i class="bi bi-arrow-right"></i></a>
   </div>
   <div class="task">
+    <div class="task-icon"><i class="bi bi-cash-coin"></i></div>
     <h3>Loan records</h3>
     <p>Review all loans and their status.</p>
-    <a href="{% url 'loan_list' %}">View loans</a>
+    <a class="task-link" href="{% url 'loan_list' %}">View loans <i class="bi bi-arrow-right"></i></a>
   </div>
   <div class="task">
+    <div class="task-icon"><i class="bi bi-bar-chart-line"></i></div>
     <h3>Business reports</h3>
     <p>Generate reports for the shop.</p>
     <span class="soon">Coming soon</span>
   </div>
 </div>
+
+{% if recent_loans %}
+<div class="section-label">Recent Loans</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr><th>Loan</th><th>Item</th><th>Customer</th><th>Total Payable</th><th>Maturity</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for loan in recent_loans %}
+      <tr>
+        <td class="tabular-nums fw-semibold">#{{ loan.pk }}</td>
+        <td>{{ loan.item.name }}</td>
+        <td>{{ loan.item.customer.get_full_name|default:loan.item.customer.username }}</td>
+        <td class="tabular-nums fw-semibold">₱{{ loan.total_payable|money }}</td>
+        <td>{{ loan.maturity_date|date:"M d, Y" }}</td>
+        <td>
+          {% if loan.is_overdue %}<span class="badge-status overdue">Overdue</span>
+          {% else %}<span class="badge-status {{ loan.status }}">{{ loan.get_status_display }}</span>{% endif %}
+        </td>
+        <td><a class="btn-sage btn-small btn-outline-sage" href="{% url 'loan_detail' loan.pk %}">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 {% endblock %}

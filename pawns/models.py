@@ -120,3 +120,32 @@ class Loan(models.Model):
 
     def __str__(self):
         return f'Loan #{self.pk} for {self.item.name}'
+
+class Payment(models.Model):
+    class Method(models.TextChoices):
+        CASH = 'cash', 'Cash'
+
+    loan = models.OneToOneField(
+        Loan, on_delete=models.PROTECT, related_name='payment')
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='received_payments')
+    amount = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal('1.00'))])
+    payment_method = models.CharField(
+        max_length=10, choices=Method.choices, default=Method.CASH)
+    payment_date = models.DateField(default=timezone.localdate)
+    notes = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0),
+                name='payment_amount_positive'),
+        ]
+
+    def __str__(self):
+        return f'Payment for Loan #{self.loan_id} (₱{self.amount:,.2f})'

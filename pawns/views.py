@@ -9,8 +9,9 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.decorators import role_required
 from accounts.models import User
-from .forms import LoanForm, PawnedItemForm
-from .models import Loan, PawnedItem, max_loan_for
+from .forms import LoanForm, PawnedItemForm, PaymentForm
+from .models import Loan, PawnedItem, max_loan_for, Payment
+
 
 Role = User.Role
 
@@ -118,7 +119,8 @@ def item_delete(request, pk):
         'cancel_url': reverse('item_detail', args=[pk])})
 
 def visible_loans(user):
-    loans = Loan.objects.select_related('item', 'item__customer', 'released_by')
+    loans = Loan.objects.select_related(
+    'item', 'item__customer', 'released_by', 'payment', 'payment__received_by')
     if user.role in (Role.ADMIN, Role.CASHIER):
         return loans
     return loans.filter(item__customer=user)
@@ -126,7 +128,11 @@ def visible_loans(user):
 
 @role_required(Role.CASHIER, Role.ADMIN, Role.CUSTOMER)
 def loan_list(request):
-    page_obj = paginate(request, visible_loans(request.user))
+    loans = visible_loans(request.user)
+    status = request.GET.get('status')
+    if status in (Loan.Status.ACTIVE, Loan.Status.PAID):
+        loans = loans.filter(status=status)
+    page_obj = paginate(request, loans)
     return render(request, 'pawns/loan_list.html', {
         'loans': page_obj,
         'page_obj': page_obj,
@@ -211,3 +217,57 @@ def loan_delete(request, pk):
         'message': f'Loan #{loan.pk} will be removed and "{loan.item.name}" goes back to Appraised.',
         'confirm_label': 'Cancel loan',
         'cancel_url': reverse('loan_detail', args=[pk])})
+    
+@role_required(Role.CASHIER, Role.ADMIN)
+def payment_create(request, loan_pk):
+    loan = get_object_or_404(
+        Loan.objects.select_related('item', 'item__customer'), pk=loan_pk)
+    if loan.status != Loan.Status.ACTIVE:
+        messages.error(request, 'This loan has already been paid.')
+        return redirect('loan_detail', pk=loan.pk)
+
+    form = PaymentForm(request.POST or None, loan=loan)
+    if request.method == 'POST':
+        if form.is_valid():
+            with transaction.atomic():
+                locked = Loan.objects.select_for_update().select_related('item').get(pk=loan.pk)
+                if locked.status != Loan.Status.ACTIVE:
+                    messages.error(request, 'This loan has already been paid.')
+                    return redirect('loan_detail', pk=loan.pk)
+                payment = form.save(commit=False)
+                payment.loan = locked
+                payment.received_by = request.user
+                payment.save()
+                locked.status = Loan.Status.PAID
+                locked.save(update_fields=['status'])
+                locked.item.status = PawnedItem.Status.REDEEMED
+                locked.item.save(update_fields=['status', 'updated_at'])
+            messages.success(
+                request,
+                f'Payment recorded. Loan #{loan.pk} is now Paid and "{loan.item.name}" is Redeemed.')
+            return redirect('loan_detail', pk=loan.pk)
+        messages.error(request, 'Please correct the errors below.')
+
+    return render(request, 'pawns/payment_form.html', {
+        'form': form,
+        'loan': loan,
+        'cancel_url': reverse('loan_detail', args=[loan.pk]),
+    })
+
+
+@role_required(Role.CASHIER, Role.ADMIN, Role.CUSTOMER)
+def payment_list(request):
+    payments = Payment.objects.select_related(
+        'loan', 'loan__item', 'loan__item__customer', 'received_by')
+    active_loans = None
+    if request.user.role in (Role.CASHIER, Role.ADMIN):
+        active_loans = Loan.objects.filter(
+            status=Loan.Status.ACTIVE).select_related('item', 'item__customer')
+    else:
+        payments = payments.filter(loan__item__customer=request.user)
+    page_obj = paginate(request, payments)
+    return render(request, 'pawns/payment_list.html', {
+        'payments': page_obj,
+        'page_obj': page_obj,
+        'active_loans': active_loans,
+    })

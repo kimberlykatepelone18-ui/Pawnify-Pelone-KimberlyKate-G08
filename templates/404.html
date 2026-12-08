@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Page not found{% endblock %}
 {% block content %}
-<div class="panel narrow mt-5 text-center">
-  <p class="display-3 mb-0" style="font-family: 'Fraunces', Georgia, serif;">404</p>
-  <h1 class="h3">We couldn't find that page</h1>
-  <p>The page or record doesn't exist, or you don't have access to it.</p>
-  <a href="{% url 'home' %}" class="btn-sage">Back to my dashboard</a>
+<div class="panel narrow mt-4 text-center py-5">
+  <p class="display-2 mb-1" style="font-family: 'Fraunces', Georgia, serif; color: var(--sage-500);">404</p>
+  <h1 class="h3 mb-2">We couldn't find that page</h1>
+  <p class="text-muted mb-4">The page or record doesn't exist, or you don't have access to it.</p>
+  <a href="{% url 'home' %}" class="btn-sage"><i class="bi bi-arrow-left"></i> Back to my dashboard</a>
 </div>
 {% endblock %}

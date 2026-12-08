@@ -1,34 +1,62 @@
 {% extends 'base.html' %}
+{% load pawn_filters %}
 {% block title %}Loans{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{% if user.role == 'customer' %}My loans{% else %}Loans{% endif %}</h1>
+  <div>
+    <h1>Loans</h1>
+    <p class="page-sub">Track principal amounts, maturity dates, and payoff status.</p>
+  </div>
   {% if user.role == 'cashier' or user.role == 'admin' %}
-    <a href="{% url 'item_list' %}?status=appraised" class="btn-sage">Items ready for a loan</a>
+    <a href="{% url 'item_list' %}?status=appraised" class="btn-sage"><i class="bi bi-gem"></i> Items ready for a loan</a>
   {% endif %}
 </div>
+
 <div class="table-wrap">
   <table class="data-table">
     <thead>
-      <tr><th>Loan</th><th>Item</th><th>Customer</th><th>Principal</th><th>Total payable</th><th>Maturity date</th><th>Status</th><th></th></tr>
+      <tr>
+        <th>Loan</th>
+        <th>Item</th>
+        <th>Customer</th>
+        <th>Principal</th>
+        <th>Total Payable</th>
+        <th>Maturity Date</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
     </thead>
     <tbody>
       {% for loan in loans %}
       <tr>
-        <td>#{{ loan.pk }}</td>
-        <td>{{ loan.item.name }}</td>
+        <td class="tabular-nums fw-semibold">#{{ loan.pk }}</td>
+        <td class="fw-semibold">{{ loan.item.name }}</td>
         <td>{{ loan.item.customer.get_full_name|default:loan.item.customer.username }}</td>
-        <td>₱{{ loan.principal|floatformat:2 }}</td>
-        <td>₱{{ loan.total_payable|floatformat:2 }}</td>
+        <td class="tabular-nums">₱{{ loan.principal|money }}</td>
+        <td class="tabular-nums fw-semibold">₱{{ loan.total_payable|money }}</td>
         <td>{{ loan.maturity_date|date:"M d, Y" }}</td>
         <td>
           {% if loan.is_overdue %}<span class="badge-status overdue">Overdue</span>
           {% else %}<span class="badge-status {{ loan.status }}">{{ loan.get_status_display }}</span>{% endif %}
         </td>
-        <td><a href="{% url 'loan_detail' loan.pk %}">View</a></td>
+        <td class="text-end">
+          <div class="table-actions">
+            <a href="{% url 'loan_detail' loan.pk %}" class="btn-sage btn-small btn-outline-sage">View</a>
+            {% if loan.status == 'active' %}
+              {% if user.role == 'cashier' or user.role == 'admin' %}
+                <a href="{% url 'payment_create' loan.pk %}" class="btn-sage btn-small">Pay</a>
+              {% endif %}
+            {% endif %}
+          </div>
+        </td>
       </tr>
       {% empty %}
-      <tr><td colspan="8" class="empty">No loans yet.</td></tr>
+      <tr>
+        <td colspan="8" class="empty">
+          <i class="bi bi-cash-coin"></i>
+          No loans yet.
+        </td>
+      </tr>
       {% endfor %}
     </tbody>
   </table>

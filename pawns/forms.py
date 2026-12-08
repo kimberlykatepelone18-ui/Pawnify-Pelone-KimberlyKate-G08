@@ -4,6 +4,7 @@ from django.utils import timezone
 from accounts.forms import BootstrapFormMixin
 from accounts.models import User
 from .models import Loan, PawnedItem, max_loan_for
+from .models import Loan, PawnedItem, Payment, max_loan_for
 
 class PawnedItemForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
@@ -59,3 +60,33 @@ class LoanForm(BootstrapFormMixin, forms.ModelForm):
             raise forms.ValidationError(
                 'The loan date cannot be earlier than the date the item was appraised.')
         return loan_date
+
+class PaymentForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Payment
+        fields = ('amount', 'payment_method', 'payment_date', 'notes')
+        widgets = {
+            'payment_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+    def __init__(self, *args, loan, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        self.fields['amount'].initial = loan.total_payable
+        self.fields['payment_method'].initial = Payment.Method.CASH
+
+    def clean_amount(self):
+        amount = self.cleaned_data['amount']
+        if amount != self.loan.total_payable:
+            raise forms.ValidationError(
+                f'Partial payments are not allowed. Full payoff is ₱{self.loan.total_payable:,.2f}.')
+        return amount
+
+    def clean_payment_date(self):
+        payment_date = self.cleaned_data['payment_date']
+        if payment_date > timezone.localdate():
+            raise forms.ValidationError('The payment date cannot be in the future.')
+        if payment_date < self.loan.loan_date:
+            raise forms.ValidationError(
+                'The payment date cannot be earlier than the loan date.')
+        return payment_date

@@ -1,37 +1,55 @@
 {% extends 'base.html' %}
+{% load pawn_filters %}
 {% block title %}Items{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{% if user.role == 'customer' %}My pawned items{% else %}Pawned items{% endif %}</h1>
+  <div>
+    <h1>{% if user.role == 'customer' %}Pawned items{% else %}Pawned items{% endif %}</h1>
+    <p class="page-sub">Browse appraised, pawned, and redeemed items.</p>
+  </div>
   {% if user.role == 'appraiser' or user.role == 'admin' %}
-    <a href="{% url 'item_create' %}" class="btn-sage">Appraise an item</a>
+    <a href="{% url 'item_create' %}" class="btn-sage"><i class="bi bi-plus-lg"></i> Appraise an item</a>
   {% endif %}
 </div>
 
-<div class="d-flex gap-2 flex-wrap mb-3">
-  <a href="{% url 'item_list' %}" class="btn-sage btn-small {% if current_status %}btn-outline-sage{% endif %}">All</a>
+<div class="filter-bar" role="navigation" aria-label="Filter items by status">
+  <a href="{% url 'item_list' %}" class="filter-pill {% if not current_status %}active{% endif %}">All</a>
   {% for value, label in status_choices %}
-    <a href="?status={{ value }}" class="btn-sage btn-small {% if current_status != value %}btn-outline-sage{% endif %}">{{ label }}</a>
+    <a href="?status={{ value }}" class="filter-pill {% if current_status == value %}active{% endif %}">{{ label }}</a>
   {% endfor %}
 </div>
 
 <div class="table-wrap">
   <table class="data-table">
     <thead>
-      <tr><th>Item</th><th>Customer</th><th>Category</th><th>Estimated value</th><th>Status</th><th></th></tr>
+      <tr>
+        <th>Item</th>
+        <th>Customer</th>
+        <th>Category</th>
+        <th>Estimated Value</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
     </thead>
     <tbody>
       {% for item in items %}
       <tr>
-        <td>{{ item.name }}</td>
+        <td class="fw-semibold">{{ item.name }}</td>
         <td>{{ item.customer.get_full_name|default:item.customer.username }}</td>
         <td>{{ item.get_category_display }}</td>
-        <td>₱{{ item.estimated_value|floatformat:2 }}</td>
+        <td class="tabular-nums fw-semibold">₱{{ item.estimated_value|money }}</td>
         <td><span class="badge-status {{ item.status }}">{{ item.get_status_display }}</span></td>
-        <td><a href="{% url 'item_detail' item.pk %}">View</a></td>
+        <td class="text-end">
+          <a href="{% url 'item_detail' item.pk %}" class="btn-sage btn-small btn-outline-sage">View</a>
+        </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="empty">No items found.</td></tr>
+      <tr>
+        <td colspan="6" class="empty">
+          <i class="bi bi-gem"></i>
+          No items found.
+        </td>
+      </tr>
       {% endfor %}
     </tbody>
   </table>
