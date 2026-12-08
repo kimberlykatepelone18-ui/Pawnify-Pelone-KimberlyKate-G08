@@ -1,27 +1,100 @@
 {% extends 'base.html' %}
+{% load pawn_filters %}
 {% block title %}Customer Dashboard{% endblock %}
 {% block content %}
 <div class="dash-head">
-  <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
-  <span class="role-pill">Customer</span>
-  <p>Track your pawned items, loans and payments in one place.</p>
+  <div class="dash-head-text">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
+    </div>
+    <p>Track your pawned items, loans and payments in one place.</p>
+  </div>
+  <div class="dash-head-meta">
+    <a href="{% url 'loan_list' %}" class="btn-sage btn-outline-sage"><i class="bi bi-cash-coin"></i> Loans</a>
+  </div>
 </div>
 
-<div class="task-grid">
-  <div class="task">
-    <h3>My pawned items</h3>
-    <p>See the items you have pawned and their value.</p>
-    <a href="{% url 'item_list' %}">View my items</a>
+<div class="stat-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">My Items</div>
+      <div class="stat-value">{{ breakdown.total }}</div>
+      <div class="stat-sub">{{ breakdown.pawned }} currently pawned</div>
+    </div>
+    <div class="stat-icon"><i class="bi bi-gem"></i></div>
   </div>
-  <div class="task">
-    <h3>My loans</h3>
-    <p>Check your loan amounts and due dates.</p>
-    <a href="{% url 'loan_list' %}">View my loans</a>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Active Loans</div>
+      <div class="stat-value">{{ active_loans_count }}</div>
+      <div class="stat-sub">Open balances</div>
+    </div>
+    <div class="stat-icon brass"><i class="bi bi-cash-coin"></i></div>
   </div>
-  <div class="task">
-    <h3>Payment history</h3>
-    <p>View the payments you have made.</p>
-    <span class="soon">Coming soon</span>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Redeemed Items</div>
+      <div class="stat-value">{{ breakdown.redeemed }}</div>
+      <div class="stat-sub">Paid in full</div>
+    </div>
+    <div class="stat-icon success"><i class="bi bi-check2-circle"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Payments Made</div>
+      <div class="stat-value">{{ payments_count }}</div>
+      <div class="stat-sub">Recorded receipts</div>
+    </div>
+    <div class="stat-icon"><i class="bi bi-receipt"></i></div>
   </div>
 </div>
+
+<div class="section-label">Your Account</div>
+<div class="task-grid">
+  <div class="task">
+    <div class="task-icon"><i class="bi bi-gem"></i></div>
+    <h3>Pawned items</h3>
+    <p>See the items you have pawned and their value.</p>
+    <a class="task-link" href="{% url 'item_list' %}">View items <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="task">
+    <div class="task-icon"><i class="bi bi-cash-coin"></i></div>
+    <h3>Loans</h3>
+    <p>Check your loan amounts and due dates.</p>
+    <a class="task-link" href="{% url 'loan_list' %}">View loans <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="task">
+    <div class="task-icon"><i class="bi bi-receipt"></i></div>
+    <h3>Payment history</h3>
+    <p>View the payments you have made.</p>
+    <a class="task-link" href="{% url 'payment_list' %}">View payments <i class="bi bi-arrow-right"></i></a>
+  </div>
+</div>
+
+{% if active_loans %}
+<div class="section-label">Your Active Loans</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr><th>Loan</th><th>Item</th><th>Principal</th><th>Total Payable</th><th>Maturity Date</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for loan in active_loans %}
+      <tr>
+        <td class="tabular-nums fw-semibold">#{{ loan.pk }}</td>
+        <td>{{ loan.item.name }}</td>
+        <td class="tabular-nums">₱{{ loan.principal|money }}</td>
+        <td class="tabular-nums fw-semibold">₱{{ loan.total_payable|money }}</td>
+        <td>{{ loan.maturity_date|date:"M d, Y" }}</td>
+        <td>
+          {% if loan.is_overdue %}<span class="badge-status overdue">Overdue</span>
+          {% else %}<span class="badge-status {{ loan.status }}">{{ loan.get_status_display }}</span>{% endif %}
+        </td>
+        <td><a class="btn-sage btn-small btn-outline-sage" href="{% url 'loan_detail' loan.pk %}">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 {% endblock %}

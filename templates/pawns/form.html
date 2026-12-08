@@ -1,27 +1,33 @@
 {% extends 'base.html' %}
+{% load pawn_filters %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="page-head"><h1>{{ title }}</h1></div>
 <div class="panel narrow">
+  <h1 class="h2 mb-1">{{ title }}</h1>
+  <p class="page-sub mb-4">Complete the details below and save your changes.</p>
+
   {% if item %}
-  <p class="mb-3">
-    <strong>{{ item.name }}</strong><br>
-    Customer: {{ item.customer.get_full_name|default:item.customer.username }}<br>
-    Appraised value: ₱{{ item.estimated_value|floatformat:2 }}
-    {% if max_loan %}<br>Maximum loan: ₱{{ max_loan|floatformat:2 }}{% endif %}
-  </p>
+  <div class="context-banner">
+    <div class="fw-semibold mb-1">{{ item.name }}</div>
+    <div class="text-muted small">
+      Customer: {{ item.customer.get_full_name|default:item.customer.username }}<br>
+      Appraised value: <strong class="tabular-nums text-dark">₱{{ item.estimated_value|money }}</strong>
+      {% if max_loan %} &middot; Maximum loan: <strong class="tabular-nums text-dark">₱{{ max_loan|money }}</strong>{% endif %}
+    </div>
+  </div>
   {% endif %}
-  <form method="post" novalidate onsubmit="this.querySelector('button').disabled = true;">{% csrf_token %}
+
+  <form method="post" novalidate onsubmit="this.querySelector('button[type=submit]').disabled = true;">{% csrf_token %}
     {% for field in form %}
       <div class="field">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
-        {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        {% for error in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
         {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
       </div>
     {% endfor %}
     <div class="profile-actions">
-      <button class="btn-sage">{{ submit_label }}</button>
+      <button class="btn-sage" type="submit"><i class="bi bi-check2"></i> {{ submit_label }}</button>
       <a href="{{ cancel_url }}" class="btn-sage btn-outline-sage">Cancel</a>
     </div>
   </form>

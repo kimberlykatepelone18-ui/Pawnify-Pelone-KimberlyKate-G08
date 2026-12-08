@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from .forms import LoanForm
-from .models import Loan, PawnedItem, max_loan_for
+from .models import Loan, PawnedItem, Payment, max_loan_for
 
 
 class LoanModelTests(TestCase):
@@ -349,3 +349,101 @@ class LoanTests(PawnsTestBase):
                     item=self.item, released_by=self.cashier, principal=Decimal('-5.00'),
                     interest_rate=Decimal('3.00'), term_months=1,
                     loan_date=timezone.localdate())
+
+
+class PaymentTests(PawnsTestBase):
+    def payment_data(self, loan, **overrides):
+        data = {
+            'amount': str(loan.total_payable),
+            'payment_method': Payment.Method.CASH,
+            'payment_date': timezone.localdate().isoformat(),
+            'notes': '',
+        }
+        data.update(overrides)
+        return data
+
+    def test_cashier_and_admin_record_full_payment_and_redeem_item(self):
+        for receiver in (self.cashier, self.admin):
+            with self.subTest(role=receiver.role):
+                item = PawnedItem.objects.create(
+                    customer=self.customer, appraised_by=self.appraiser,
+                    name=f'{receiver.role} payment test item', category='jewelry',
+                    description='Test item for full-payment behavior',
+                    condition='Good', estimated_value=Decimal('10000.00'),
+                    status=PawnedItem.Status.PAWNED)
+                loan = Loan.objects.create(
+                    item=item, released_by=receiver, principal=Decimal('5000.00'),
+                    interest_rate=Decimal('3.00'), term_months=2,
+                    loan_date=timezone.localdate())
+
+                self.login(receiver)
+                response = self.client.post(
+                    reverse('payment_create', args=[loan.pk]),
+                    self.payment_data(loan))
+
+                self.assertRedirects(response, reverse('loan_detail', args=[loan.pk]))
+                payment = Payment.objects.get(loan=loan)
+                self.assertEqual(payment.amount, loan.total_payable)
+                self.assertEqual(payment.received_by, receiver)
+                loan.refresh_from_db()
+                item.refresh_from_db()
+                self.assertEqual(loan.status, Loan.Status.PAID)
+                self.assertEqual(item.status, PawnedItem.Status.REDEEMED)
+
+    def test_partial_payment_is_rejected(self):
+        loan = self.make_loan()
+        self.login(self.cashier)
+
+        response = self.client.post(
+            reverse('payment_create', args=[loan.pk]),
+            self.payment_data(loan, amount=str(loan.total_payable - Decimal('1.00'))))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            'Partial payments are not allowed.',
+            response.context['form'].errors['amount'][0])
+        self.assertFalse(Payment.objects.filter(loan=loan).exists())
+        loan.refresh_from_db()
+        self.item.refresh_from_db()
+        self.assertEqual(loan.status, Loan.Status.ACTIVE)
+        self.assertEqual(self.item.status, PawnedItem.Status.PAWNED)
+
+    def test_already_paid_loan_cannot_be_paid_again(self):
+        loan = self.make_loan()
+        self.login(self.cashier)
+        url = reverse('payment_create', args=[loan.pk])
+        self.client.post(url, self.payment_data(loan))
+
+        response = self.client.post(url, self.payment_data(loan))
+
+        self.assertRedirects(response, reverse('loan_detail', args=[loan.pk]))
+        self.assertEqual(Payment.objects.filter(loan=loan).count(), 1)
+
+    def test_customer_cannot_access_payment_create(self):
+        loan = self.make_loan()
+        self.login(self.customer)
+        url = reverse('payment_create', args=[loan.pk])
+
+        get_response = self.client.get(url)
+        post_response = self.client.post(url, self.payment_data(loan))
+
+        self.assertRedirects(get_response, reverse('customer_dashboard'))
+        self.assertRedirects(post_response, reverse('customer_dashboard'))
+        self.assertFalse(Payment.objects.filter(loan=loan).exists())
+
+    def test_payment_list_shows_active_loans_to_cashier_and_own_payments_to_customer(self):
+        loan = self.make_loan()
+        self.login(self.cashier)
+        cashier_response = self.client.get(reverse('payment_list'))
+        self.assertContains(cashier_response, 'Record payment')
+
+        Payment.objects.create(
+            loan=loan, received_by=self.cashier, amount=loan.total_payable,
+            payment_method=Payment.Method.CASH, payment_date=timezone.localdate())
+        self.login(self.customer)
+        customer_response = self.client.get(reverse('payment_list'))
+        self.assertContains(customer_response, self.item.name)
+
+        self.login(self.other_customer)
+        other_response = self.client.get(reverse('payment_list'))
+        self.assertNotContains(other_response, self.item.name)

@@ -4,6 +4,8 @@ from django.contrib.auth.views import LoginView
 from django.shortcuts import render, redirect
 from django.urls import reverse
 
+from pawns.models import Loan, PawnedItem, Payment
+
 from .decorators import role_required
 from .forms import ProfileUpdateForm, RegistrationForm
 from .models import User
@@ -43,24 +45,73 @@ def dashboard_redirect(request):
     return redirect(request.user.get_dashboard_url())
 
 
+def _item_breakdown(queryset):
+    total = queryset.count()
+    appraised = queryset.filter(status=PawnedItem.Status.APPRAISED).count()
+    pawned = queryset.filter(status=PawnedItem.Status.PAWNED).count()
+    redeemed = queryset.filter(status=PawnedItem.Status.REDEEMED).count()
+    pct = lambda n: round((n / total) * 100, 1) if total else 0
+    return {
+        'total': total,
+        'appraised': appraised,
+        'pawned': pawned,
+        'redeemed': redeemed,
+        'appraised_pct': pct(appraised),
+        'pawned_pct': pct(pawned),
+        'redeemed_pct': pct(redeemed),
+    }
+
+
 @role_required(User.Role.ADMIN)
 def admin_dashboard(request):
-    return render(request, 'dashboards/admin.html')
+    items = PawnedItem.objects.all()
+    active_loans = Loan.objects.filter(status=Loan.Status.ACTIVE).select_related('item', 'item__customer')
+    overdue_count = sum(1 for loan in active_loans if loan.is_overdue)
+    return render(request, 'dashboards/admin.html', {
+        'breakdown': _item_breakdown(items),
+        'active_loans_count': active_loans.count(),
+        'overdue_loans_count': overdue_count,
+        'payments_count': Payment.objects.count(),
+        'recent_loans': Loan.objects.select_related('item', 'item__customer')[:5],
+    })
 
 
 @role_required(User.Role.APPRAISER)
 def appraiser_dashboard(request):
-    return render(request, 'dashboards/appraiser.html')
+    items = PawnedItem.objects.filter(appraised_by=request.user).select_related('customer')
+    return render(request, 'dashboards/appraiser.html', {
+        'breakdown': _item_breakdown(items),
+        'recent_items': items[:5],
+    })
 
 
 @role_required(User.Role.CASHIER)
 def cashier_dashboard(request):
-    return render(request, 'dashboards/cashier.html')
+    ready_items_count = PawnedItem.objects.filter(status=PawnedItem.Status.APPRAISED).count()
+    active_loans = Loan.objects.filter(status=Loan.Status.ACTIVE).select_related('item', 'item__customer')
+    overdue_count = sum(1 for loan in active_loans if loan.is_overdue)
+    return render(request, 'dashboards/cashier.html', {
+        'ready_items_count': ready_items_count,
+        'active_loans_count': active_loans.count(),
+        'overdue_loans_count': overdue_count,
+        'payments_count': Payment.objects.count(),
+        'active_loans': active_loans[:5],
+    })
 
 
 @role_required(User.Role.CUSTOMER)
 def customer_dashboard(request):
-    return render(request, 'dashboards/customer.html')
+    items = PawnedItem.objects.filter(customer=request.user)
+    active_loans = Loan.objects.filter(
+        item__customer=request.user, status=Loan.Status.ACTIVE
+    ).select_related('item')
+    payments_count = Payment.objects.filter(loan__item__customer=request.user).count()
+    return render(request, 'dashboards/customer.html', {
+        'breakdown': _item_breakdown(items),
+        'active_loans_count': active_loans.count(),
+        'payments_count': payments_count,
+        'active_loans': active_loans[:5],
+    })
 
 
 @login_required

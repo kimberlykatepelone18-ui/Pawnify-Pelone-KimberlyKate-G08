@@ -1,12 +1,19 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Register{% endblock %}
 {% block content %}
-{% load static %}
 <div class="auth-shell">
   <aside class="auth-aside">
-    <img src="{% static 'images/pawnify-logo.png' %}" alt="Pawnify logo" class="auth-logo">
-    <h2>Join Pawnify</h2>
-    <p>Create a customer account to keep track of your items, loans and payment history.</p>
+    <div>
+      <img src="{% static 'images/pawnify-logo.png' %}" alt="Pawnify logo" class="auth-logo mb-4">
+      <h2>Join Pawnify</h2>
+      <p>Create a customer account to keep track of your items, loans and payment history.</p>
+    </div>
+    <ul class="auth-highlights">
+      <li><i class="bi bi-gem"></i><span>View appraised items &amp; valuations</span></li>
+      <li><i class="bi bi-cash-coin"></i><span>Monitor active loan balances</span></li>
+      <li><i class="bi bi-clock-history"></i><span>Access your full payment history</span></li>
+    </ul>
   </aside>
   <section class="auth-main">
     <h1>Create your account</h1>
@@ -16,11 +23,11 @@
         <div class="field">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
-          {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          {% for error in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
           {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
         </div>
       {% endfor %}
-      <button class="btn-sage w-100">Create account</button>
+      <button class="btn-sage w-100 mt-2" type="submit"><i class="bi bi-person-plus"></i> Create account</button>
     </form>
     <p class="form-switch-text">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
   </section>

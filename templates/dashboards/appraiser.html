@@ -1,21 +1,91 @@
 {% extends 'base.html' %}
+{% load pawn_filters %}
 {% block title %}Appraiser Dashboard{% endblock %}
 {% block content %}
 <div class="dash-head">
-  <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
-  <span class="role-pill">Appraiser</span>
-  <p>Evaluate items brought in by customers.</p>
+  <div class="dash-head-text">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
+      <span class="role-pill"><i class="bi bi-award"></i> Appraiser</span>
+    </div>
+    <p>Evaluate items brought in by customers.</p>
+  </div>
+  <div class="dash-head-meta">
+    <a class="btn-sage" href="{% url 'item_create' %}"><i class="bi bi-plus-lg"></i> Start an appraisal</a>
+  </div>
 </div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">My Appraisals</div>
+      <div class="stat-value">{{ breakdown.total }}</div>
+      <div class="stat-sub">Total items evaluated</div>
+    </div>
+    <div class="stat-icon"><i class="bi bi-gem"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Awaiting Loan</div>
+      <div class="stat-value">{{ breakdown.appraised }}</div>
+      <div class="stat-sub">Editable &amp; ready for release</div>
+    </div>
+    <div class="stat-icon brass"><i class="bi bi-hourglass-split"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Currently Pawned</div>
+      <div class="stat-value">{{ breakdown.pawned }}</div>
+      <div class="stat-sub">Active loan attached</div>
+    </div>
+    <div class="stat-icon"><i class="bi bi-lock"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Redeemed</div>
+      <div class="stat-value">{{ breakdown.redeemed }}</div>
+      <div class="stat-sub">Paid &amp; returned</div>
+    </div>
+    <div class="stat-icon success"><i class="bi bi-check2-circle"></i></div>
+  </div>
+</div>
+
+<div class="section-label">Quick Actions</div>
 <div class="task-grid">
   <div class="task">
+    <div class="task-icon"><i class="bi bi-clipboard2-plus"></i></div>
     <h3>Appraise an item</h3>
     <p>Record a customer's item and set its estimated value.</p>
-    <a class="btn-sage" href="{% url 'item_create' %}">Start an appraisal</a>
+    <a class="btn-sage" href="{% url 'item_create' %}"><i class="bi bi-plus-lg"></i> Start an appraisal</a>
   </div>
   <div class="task">
+    <div class="task-icon"><i class="bi bi-list-check"></i></div>
     <h3>My appraisals</h3>
     <p>Review and update the items you have appraised.</p>
-    <a class="btn-sage" href="{% url 'item_list' %}">View appraisals</a>
+    <a class="btn-sage btn-outline-sage" href="{% url 'item_list' %}"><i class="bi bi-eye"></i> View appraisals</a>
   </div>
 </div>
+
+{% if recent_items %}
+<div class="section-label">Recent Appraisals</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr><th>Item</th><th>Customer</th><th>Category</th><th>Estimated Value</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for item in recent_items %}
+      <tr>
+        <td class="fw-semibold">{{ item.name }}</td>
+        <td>{{ item.customer.get_full_name|default:item.customer.username }}</td>
+        <td>{{ item.get_category_display }}</td>
+        <td class="tabular-nums fw-semibold">₱{{ item.estimated_value|money }}</td>
+        <td><span class="badge-status {{ item.status }}">{{ item.get_status_display }}</span></td>
+        <td><a class="btn-sage btn-small btn-outline-sage" href="{% url 'item_detail' item.pk %}">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 {% endblock %}
